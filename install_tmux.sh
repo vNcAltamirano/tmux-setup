@@ -80,10 +80,10 @@ chmod +x "${UPTIME_SCRIPT}"
 echo "[5/6] Escribiendo ~/.tmux.conf..."
 backup_if_exists "${TMUX_CONF}"
 cat > "${TMUX_CONF}" <<'EOF'
-##### Básicos
+##### Básicos last update(15/03/2026)
 set -g mouse on
 set -g history-limit 100000
-set -g escape-time 10
+set -g escape-time 10              # menos lag con <Esc> en Vim
 setw -g aggressive-resize on
 set -sg repeat-time 300
 set -g focus-events on
@@ -93,15 +93,17 @@ set -g display-time 1500
 #set -g visual-bell off           # <- sin parpadeo
 
 ##### Colores (TrueColor) y TERM
-# Opción moderna (si tienes terminfo):
-# (si no lo tienes, conserva tu bloque screen-256color)
-set -g default-terminal "tmux-256color"
-set -as terminal-overrides ',*:Tc'
+# Opción universal y segura:
+set -g default-terminal "screen-256color"
+set -ga terminal-overrides ',xterm-256color:Tc,screen-256color:Tc'
+# Opción moderna (si tienes terminfo para tmux-256color):
+# set -g default-terminal "tmux-256color"
+# set -ga terminal-overrides ',*:Tc'
 
-##### Portapapeles / OSC52
+##### Portapapeles / OSC52 (tmux ≥ 3.2)
 set -g set-clipboard on
 
-##### Barra de estado (placeholder)
+##### Barra de estado (placeholder simple; el tema la sobrescribe)
 set -g status on
 set -g status-interval 5
 set -g status-left-length 40
@@ -117,7 +119,7 @@ bind - split-window -v
 unbind '"'
 unbind %
 
-##### Navegación de panes
+##### Navegación de panes (coexiste con vim-tmux-navigator)
 bind -r h select-pane -L
 bind -r j select-pane -D
 bind -r k select-pane -U
@@ -127,38 +129,63 @@ bind -r C-j select-pane -D
 bind -r C-k select-pane -U
 bind -r C-l select-pane -R
 
-##### Redimensionar con Alt+Flechas
+##### Redimensionar panes con Alt+Flechas
 bind -r M-Left  resize-pane -L 5
 bind -r M-Right resize-pane -R 5
 bind -r M-Up    resize-pane -U 2
 bind -r M-Down  resize-pane -D 2
 
-##### Modo copia vi
+##### Modo copia estilo vi
 setw -g mode-keys vi
 bind -T copy-mode-vi v  send -X begin-selection
 bind -T copy-mode-vi C-v send -X rectangle-toggle
 bind -T copy-mode-vi y  send -X copy-selection-and-cancel
 
+##### Sincronizar Paneles
+bind e set-window-option synchronize-panes
+##### Cambiar color de paneles a rojo cuando la sincronización está activa
+set-option -gw window-status-current-format '#{?pane_synchronized,#[bg=red],}#I:#W'
+
 ##### Bracketed paste / passthrough
 # ¡OJO! Esto puede causar el eco de secuencias en algunos prompts/temas.
 # set -g allow-passthrough on
-set -g allow-passthrough off      # <- mejor off salvo que lo necesites
+set -g allow-passthrough on      # <- mejor off salvo que lo necesites
 
-##### Tema Dracula (si lo tienes)
+##### ----- Config del tema Dracula -----
+#set -g @dracula-show-flags true
+#set -g @dracula-show-battery false
+#set -g @dracula-show-powerline true
+#set -g @dracula-show-left-icon session
+#set -g @dracula-refresh-rate 5
+#set -g @dracula-border-contrast false
+#set -g @dracula-show-empty-plugins true #default true
+# Uso de los plugings de tmux
+# default en videoserver:
+#este necesita los script instalados en "~/.tmux/dracula/scripts/{uptime.sh,attached_clients.sh}" 
+#set -g @dracula-show-left-icon "#H | #(~/.tmux/dracula/scripts/uptime.sh) | #(~/.tmux/dracula/scripts/attached_clients.sh) "
+#set -g @dracula-plugins "gpu-power-draw gpu-usage gpu-ram-usage cpu-usage ram-usage time"
+#set -g @dracula-time-format "%D %r"
+#set -g @dracula-uptime-colors "yellow  dark_gray"
+#set -g @dracula-attached-clients-colors "light_purple  dark_gray"
+
+# mínimo para pantallas pequeñas
 set -g @dracula-show-flags true
-set -g @dracula-refresh-rate 5 # the default is 5, it can accept any number
-set -g @dracula-show-empty-plugins true
+set -g @dracula-refresh-rate 5
+set -g @dracula-border-contrast true
+set -g @dracula-show-battery true
+# powerline
 set -g @dracula-show-powerline true
+# Left Icon
+set -g @dracula-show-left-icon "#(~/.tmux/dracula/scripts/cwd.sh)  #S"
+# Plugings
+set -g @dracula-plugins "synchronize-panes battery"
+set -g @dracula-synchronize-panes-label "Sync"
 
-#set -g @dracula-show-left-icon "#(uptime -p | sed 's/up //') | #S" #h | #W |#{t/f/%%H#:%%M:window_activity}|"
-set -g @dracula-show-left-icon "#(~/.tmux-uptime) | #S"
-
-set -g @dracula-plugins "gpu-usage gpu-ram-usage gpu-power-draw cpu-usage ram-usage time"
-set -g @dracula-time-format "%F %R %Z"
-
-#
+# Cargar el tema (solo si existe la carpeta)
 if-shell '[ -f ~/.tmux/dracula/dracula.tmux ]' \
   'run-shell ~/.tmux/dracula/dracula.tmux'
+
+
 EOF
 
 # ====== 6) Recargar tmux si está corriendo ======
