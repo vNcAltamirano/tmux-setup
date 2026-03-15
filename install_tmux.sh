@@ -148,8 +148,9 @@ set-option -gw window-status-current-format '#{?pane_synchronized,#[bg=red],}#I:
 
 ##### Bracketed paste / passthrough
 # ¡OJO! Esto puede causar el eco de secuencias en algunos prompts/temas.
-# set -g allow-passthrough on
-set -g allow-passthrough on      # <- mejor off salvo que lo necesites
+# set -g allow-passthrough on      # <- mejor off salvo que lo necesites
+if-shell 'test $(echo "$(tmux -V | cut -d" " -f2 | tr -d "a-z") >= 3.3" | bc) -eq 1' \
+  "set -g allow-passthrough on"
 
 ##### ----- Config del tema Dracula -----
 #set -g @dracula-show-flags true
